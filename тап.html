@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Монета Тапалка</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(145deg, #f9e7b3 0%, #f5d98f 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, 'Roboto', sans-serif;
+            transition: background 0.3s ease;
+            padding: 16px;
+        }
+
+        /* Тёмная тема */
+        body.dark {
+            background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+        }
+
+        /* Карточка игры */
+        .game-container {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(8px);
+            border-radius: 72px;
+            padding: 24px 20px 40px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            transition: background 0.2s;
+        }
+
+        body.dark .game-container {
+            background: rgba(10, 20, 28, 0.6);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Кнопка переключения темы (правый верхний угол) */
+        .theme-toggle {
+            position: fixed;
+            top: 18px;
+            right: 18px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(12px);
+            border: none;
+            width: 48px;
+            height: 48px;
+            border-radius: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 100;
+            transition: transform 0.2s, background 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .theme-toggle:active {
+            transform: scale(0.92);
+        }
+
+        .theme-toggle svg {
+            width: 28px;
+            height: 28px;
+            transition: opacity 0.2s;
+        }
+
+        /* Иконки солнца/луны */
+        .light-icon, .dark-icon {
+            position: absolute;
+        }
+
+        body.dark .light-icon {
+            opacity: 0;
+        }
+
+        body.dark .dark-icon {
+            opacity: 1;
+        }
+
+        .light-icon {
+            opacity: 1;
+        }
+
+        .dark-icon {
+            opacity: 0;
+        }
+
+        /* ОЧКИ */
+        .score-box {
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 80px;
+            padding: 12px 24px;
+            margin-bottom: 30px;
+            display: inline-block;
+            width: auto;
+            backdrop-filter: blur(4px);
+        }
+
+        .score-label {
+            font-size: 1rem;
+            font-weight: 500;
+            letter-spacing: 1px;
+            color: #ffecb3;
+            text-transform: uppercase;
+        }
+
+        .score-value {
+            font-size: 3.8rem;
+            font-weight: 800;
+            line-height: 1;
+            color: #fff;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            margin-top: 6px;
+        }
+
+        body.dark .score-label {
+            color: #b9d8ff;
+        }
+
+        /* МОНЕТА — круглая, обрезана, только круг */
+        .coin-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0 20px;
+            cursor: pointer;
+            transform: scale(1);
+            transition: transform 0.08s linear;
+        }
+
+        .coin {
+            width: 220px;
+            height: 220px;
+            background: radial-gradient(circle at 30% 30%, #ffd966, #e6b422);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.3), inset 0 2px 4px rgba(255,255,200,0.8);
+            transition: box-shadow 0.05s;
+            will-change: transform;
+        }
+
+        /* Картинка монеты (векторный рисунок внутри круга) */
+        .coin svg {
+            width: 75%;
+            height: 75%;
+            filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.2));
+        }
+
+        /* Эффект нажатия — монета уменьшается */
+        .coin-wrapper:active {
+            transform: scale(0.92);
+        }
+
+        /* Текст подсказки */
+        .tap-hint {
+            font-size: 0.9rem;
+            margin-top: 30px;
+            color: #3b2a1f;
+            font-weight: 500;
+            background: rgba(255,255,200,0.5);
+            display: inline-block;
+            padding: 6px 20px;
+            border-radius: 40px;
+            backdrop-filter: blur(2px);
+        }
+
+        body.dark .tap-hint {
+            color: #cfebff;
+            background: rgba(0, 20, 40, 0.5);
+        }
+
+        /* Сброс кнопка (опционально, но удобно) */
+        .reset-btn {
+            margin-top: 24px;
+            background: rgba(0,0,0,0.3);
+            border: none;
+            border-radius: 40px;
+            padding: 8px 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: white;
+            cursor: pointer;
+            transition: 0.1s linear;
+        }
+
+        .reset-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* адаптив */
+        @media (max-width: 450px) {
+            .coin {
+                width: 180px;
+                height: 180px;
+            }
+            .score-value {
+                font-size: 2.8rem;
+            }
+            .game-container {
+                padding: 18px 16px 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="score-box">
+        <div class="score-label">💰 НАКОПЛЕНО</div>
+        <div class="score-value" id="scoreDisplay">0</div>
+    </div>
+
+    <!-- Монета: нажатие = +1 очко + анимация -->
+    <div class="coin-wrapper" id="coinTapArea">
+        <div class="coin" id="coinImg">
+            <!-- Золотая монета с узором: только круг, визуально чисто -->
+            <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="45" fill="#F9C851" stroke="#D4A017" stroke-width="2"/>
+                <circle cx="50" cy="50" r="35" fill="#F7C44D" stroke="#C69214" stroke-width="1.5" stroke-dasharray="4 3"/>
+                <text x="50" y="68" font-size="38" font-weight="bold" fill="#B47C00" text-anchor="middle" font-family="Arial">💰</text>
+                <text x="50" y="32" font-size="12" fill="#A3710A" text-anchor="middle" font-weight="bold">TAP</text>
+            </svg>
+        </div>
+    </div>
+    <div class="tap-hint">👇 Нажимай на монету 👆</div>
+    <button class="reset-btn" id="resetBtn">⟳ Сбросить прогресс</button>
+</div>
+
+<!-- Кнопка переключения темы (правый верхний угол) -->
+<button class="theme-toggle" id="themeToggleBtn">
+    <svg class="light-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" width="28px" height="28px">
+        <path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM12 2V4M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12H4M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+    </svg>
+    <svg class="dark-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" width="28px" height="28px">
+        <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a7 7 0 1 1-8.54-8.54c-.44-.06-.9-.1-1.36-.1z"/>
+    </svg>
+</button>
+
+<script>
+    (function(){
+        // --- КЛЮЧИ ДЛЯ ХРАНЕНИЯ ---
+        const SCORE_KEY = 'tap_coin_score';
+        const THEME_KEY = 'tap_coin_theme';
+
+        // --- DOM элементы ---
+        const scoreSpan = document.getElementById('scoreDisplay');
+        const coinArea = document.getElementById('coinTapArea');
+        const resetBtn = document.getElementById('resetBtn');
+        const themeBtn = document.getElementById('themeToggleBtn');
+        const bodyEl = document.body;
+
+        // --- ТЕКУЩИЙ СЧЁТ ---
+        let currentScore = 0;
+
+        // --- ЗАГРУЗКА СОХРАНЕННОГО СЧЁТА ---
+        function loadScore() {
+            const saved = localStorage.getItem(SCORE_KEY);
+            if (saved !== null && !isNaN(parseInt(saved))) {
+                currentScore = parseInt(saved);
+            } else {
+                currentScore = 0;
+            }
+            updateScoreUI();
+        }
+
+        // --- ОБНОВЛЕНИЕ UI СЧЁТА ---
+        function updateScoreUI() {
+            scoreSpan.innerText = currentScore;
+            // Сохраняем в localStorage при каждом изменении
+            localStorage.setItem(SCORE_KEY, currentScore);
+        }
+
+        // --- ДОБАВЛЕНИЕ ОЧКОВ (1 нажатие) ---
+        function addPoint() {
+            currentScore += 1;
+            updateScoreUI();
+            // Микро-вибрация, если поддерживается (для телеги на мобилках)
+            if (window.Telegram && Telegram.WebApp && Telegram.WebApp.HapticFeedback) {
+                try {
+                    Telegram.WebApp.HapticFeedback.impactOccurred('light');
+                } catch(e) { /* тихо */ }
+            } else if (navigator.vibrate) {
+                navigator.vibrate(20);
+            }
+        }
+
+        // --- ОБРАБОТЧИК НАЖАТИЯ НА МОНЕТУ ---
+        // Используем pointerdown / click для лучшей отзывчивости, плюс предотвращение масштабирования
+        let tapActive = false;
+        function handleCoinTap(e) {
+            // предотвращаем возможный zoom или выделение
+            e.preventDefault();
+            if (tapActive) return;
+            tapActive = true;
+            
+            // Добавляем очко
+            addPoint();
+            
+            // Визуальное уменьшение и возврат (CSS уже даёт :active scale, но на всякий случай добавим классную анимацию)
+            const wrapper = coinArea;
+            wrapper.style.transform = 'scale(0.92)';
+            setTimeout(() => {
+                if (wrapper) wrapper.style.transform = '';
+            }, 100);
+            
+            setTimeout(() => { tapActive = false; }, 120);
+        }
+
+        // --- СБРОС ПРОГРЕССА ---
+        function resetProgress() {
+            if (confirm('Сбросить счёт монет? Все накопленные очки обнулятся.')) {
+                currentScore = 0;
+                updateScoreUI();
+                // дополнительная виброотдача при сбросе
+                if (navigator.vibrate) navigator.vibrate(50);
+            }
+        }
+
+        // --- ТЕМЫ (СВЕТЛАЯ/ТЕМНАЯ) ---
+        function setTheme(theme) {
+            if (theme === 'dark') {
+                bodyEl.classList.add('dark');
+                localStorage.setItem(THEME_KEY, 'dark');
+            } else {
+                bodyEl.classList.remove('dark');
+                localStorage.setItem(THEME_KEY, 'light');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = bodyEl.classList.contains('dark');
+            if (isDark) {
+                setTheme('light');
+            } else {
+                setTheme('dark');
+            }
+        }
+
+        function loadTheme() {
+            const savedTheme = localStorage.getItem(THEME_KEY);
+            if (savedTheme === 'dark') {
+                setTheme('dark');
+            } else if (savedTheme === 'light') {
+                setTheme('light');
+            } else {
+                // Проверка системных предпочтений? Можно, но сначала светлая по умолчанию.
+                // Для телеги часто предпочтительнее, но пусть стартует светлая.
+                setTheme('light');
+            }
+        }
+
+        // --- ОБРАБОТКА ТЕЛЕГРАМ WEBAPP (чтобы не было конфликтов с бэк свайпом) ---
+        function initTelegramWebApp() {
+            if (window.Telegram && Telegram.WebApp) {
+                const tg = Telegram.WebApp;
+                tg.expand();  // растянуть на весь экран
+                tg.enableClosingConfirmation(); // подтверждение закрытия (полезно)
+                // Если хотим адаптировать тему под тему Telegram – опционально.
+                // Но у нас свой переключатель, поэтому не трогаем.
+                // Установим цвет фона, чтобы шапка сочеталась (опционально)
+                if (tg.themeParams && tg.themeParams.bg_color) {
+                    // Можно подстроить, но оставим чтобы не мешать своей теме
+                }
+                // Устанавливаем цвет secondaryBackground, чтобы гармонировало
+                // Для плавности добавим обработку кнопки назад? Не обязательно.
+            }
+        }
+
+        // --- ДОПОЛНИТЕЛЬНАЯ ЗАЩИТА ОТ ДРОБЛЕНИЯ НАЖАТИЙ ---
+        // Используем touchstart + click, чтобы избежать двойного вызова
+        function attachEvents() {
+            // Основное событие - клик (для мыши) и touchstart для мобилок с preventDefault чтобы не было зума
+            coinArea.addEventListener('click', handleCoinTap);
+            coinArea.addEventListener('touchstart', (e) => {
+                // Предотвращаем прокрутку страницы при нажатии на монету
+                e.preventDefault();
+                handleCoinTap(e);
+            }, { passive: false });
+        }
+
+        // --- ЭФФЕКТ УМЕНЬШЕНИЯ ПРИ НАЖАТИИ ЧЕРЕЗ CSS-КЛАСС ---
+        // (уже есть :active в .coin-wrapper:active, но гарантируем что сработает)
+        // Добавим также небольшой эффект при отпускании
+        // для 100% уверенности что все круги обрезаны — монета итак круглая (border-radius: 50%)
+        // Картинка svg тоже внутри круга — лишнего нет, только круг.
+
+        // --- ОБНОВЛЯЕМ МОНЕТУ ПРИ СМЕНЕ ТЕМЫ (не обязательно) ---
+        // --- Инициализация ---
+        function init() {
+            loadScore();
+            loadTheme();
+            attachEvents();
+            resetBtn.addEventListener('click', resetProgress);
+            themeBtn.addEventListener('click', toggleTheme);
+            initTelegramWebApp();
+
+            // маленькая фича: если долгое нажатие на монету — не вызывать меню браузера
+            coinArea.addEventListener('contextmenu', (e) => e.preventDefault());
+            coinArea.addEventListener('dragstart', (e) => e.preventDefault());
+        }
+
+        init();
+
+        // Защита от частых кликов через дополнительный throttle не требуется,
+        // но чтобы счёт не удваивался от touch+click, мы уже использовали preventDefault на touchstart
+        // и обрабатываем один вызов addPoint благодаря tapActive флагу.
+
+        // Для Telegram WebApp возвращаем данные наружу (необязательно)
+        // Если нужно экспортировать что-то для Bot API, то это просто.
+        // Сайт полностью самодостаточен, прогресс сохраняется всегда.
+    })();
+</script>
+</body>
+</html>
